@@ -704,8 +704,8 @@
       ],
       "credentials": {
         "discourseApi": {
-          "id": "cbowr6XQ4h8BpO8f",
-          "name": "Discourse account"
+          "id": "qjwRL1XgXfPVWjDx",
+          "name": "discourse-authentik-sync"
         }
       }
     },
@@ -965,6 +965,9 @@
       "onError": "continueRegularOutput"
     },
     {
+      "parameters": {
+        "jsCode": "// Writes use continueRegularOutput so one bad user cannot abort the batch.\n// Without this check a half-applied sync reports success. The sync is idempotent:\n// a re-run retries only what did not land.\nconst items = $input.all();\nconst failed = items.filter(i => i.json && i.json.error);\nif (failed.length) {\n  const first = failed[0].json.error;\n  const detail = typeof first === 'string' ? first : (first.message || JSON.stringify(first));\n  throw new Error(failed.length + ' of ' + items.length + ' membership writes failed. First: ' + String(detail).slice(0, 300));\n}\nreturn [{ json: { writesApplied: items.length } }];"
+      },
       "id": "008938b7-b903-4866-bbf7-c180577aa701",
       "name": "Fail on write errors",
       "type": "n8n-nodes-base.code",
@@ -972,11 +975,7 @@
       "position": [
         1744,
         224
-      ],
-      "parameters": {
-        "jsCode": "// Writes use continueRegularOutput so one bad user cannot abort the batch.\n// Without this check a half-applied sync reports success. The sync is idempotent:\n// a re-run retries only what did not land.\nconst items = $input.all();\nconst failed = items.filter(i => i.json && i.json.error);\nif (failed.length) {\n  const first = failed[0].json.error;\n  const detail = typeof first === 'string' ? first : (first.message || JSON.stringify(first));\n  throw new Error(failed.length + ' of ' + items.length + ' membership writes failed. First: ' + String(detail).slice(0, 300));\n}\nreturn [{ json: { writesApplied: items.length } }];",
-        "mode": "runOnceForAllItems"
-      }
+      ]
     }
   ],
   "settings": {
@@ -1015,6 +1014,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-11-11T20:41:44.131Z",
-  "versionId": "04fab0a0-f514-411d-8080-494195154795"
+  "updatedAt": "2026-11-28T17:29:57.748Z",
+  "versionId": "f6f93e7b-a78c-4fa8-81a4-e0ca0468d468"
 }
