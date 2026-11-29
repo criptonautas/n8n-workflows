@@ -1,10 +1,13 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "5db47b4b-5921-49cc-8385-48ad53169d30",
+    "versionId": "23198a30-47d3-403c-a075-f55beb90951c",
     "workflowId": "rJ4Bdm5CYnWADTxC",
     "nodes": [
       {
+        "parameters": {
+          "jsCode": "return $input.all().filter(i => Number.isInteger(i.json.body?.topic?.id)).map(i => ({ json: { topic_id: i.json.body.topic.id } }));"
+        },
         "id": "0790d42a-92ae-418f-aa66-d4ae1ab09938",
         "name": "topic-from-event",
         "type": "n8n-nodes-base.code",
@@ -12,12 +15,12 @@
         "position": [
           672,
           192
-        ],
-        "parameters": {
-          "jsCode": "return $input.all().filter(i => Number.isInteger(i.json.body?.topic?.id)).map(i => ({ json: { topic_id: i.json.body.topic.id } }));"
-        }
+        ]
       },
       {
+        "parameters": {
+          "jsCode": "// curso (41) and glosario (15) win over the wiki tag; subcategories of curso are left out\n// curso always gets the cover so its og:image stays uniform, even when the post already has images\nconst out = [];\nfor (const item of $input.all()) {\n  const t = item.json;\n  const tags = (t.tags ?? []).map(tag => typeof tag === 'string' ? tag : tag.name);\n  const label = t.category_id === 41 ? 'Curso' : t.category_id === 15 ? 'Glosario' : tags.includes('wiki') ? 'Wiki' : '';\n  if (t.id && t.title && label && (label === 'Curso' || !t.image_url)) out.push({ json: { topic_id: t.id, title: t.title, label } });\n}\nreturn out;"
+        },
         "id": "c6fff75d-0b5b-4f7c-aec5-c9c4c677315c",
         "name": "pick-label",
         "type": "n8n-nodes-base.code",
@@ -25,12 +28,10 @@
         "position": [
           896,
           96
-        ],
-        "parameters": {
-          "jsCode": "// curso (41) and glosario (15) win over the wiki tag; subcategories of curso are left out\n// curso always gets the cover so its og:image stays uniform, even when the post already has images\nconst out = [];\nfor (const item of $input.all()) {\n  const t = item.json;\n  const tags = (t.tags ?? []).map(tag => typeof tag === 'string' ? tag : tag.name);\n  const label = t.category_id === 41 ? 'Curso' : t.category_id === 15 ? 'Glosario' : tags.includes('wiki') ? 'Wiki' : '';\n  if (t.id && t.title && label && (label === 'Curso' || !t.image_url)) out.push({ json: { topic_id: t.id, title: t.title, label } });\n}\nreturn out;"
-        }
+        ]
       },
       {
+        "parameters": {},
         "id": "1e946022-1e5f-40f7-80aa-1c3301198b8e",
         "name": "manual-backfill",
         "type": "n8n-nodes-base.manualTrigger",
@@ -38,10 +39,12 @@
         "position": [
           0,
           0
-        ],
-        "parameters": {}
+        ]
       },
       {
+        "parameters": {
+          "jsCode": "// curso without its subcategories, all of glosario, and every topic tagged wiki\nreturn ['/c/41/l/latest.json?no_subcategories=true', '/c/15/l/latest.json', '/tag/wiki/l/latest.json'].map(path => ({ json: { path } }));"
+        },
         "id": "e765736c-7663-4702-a9d3-bd225fc12854",
         "name": "backfill-lists",
         "type": "n8n-nodes-base.code",
@@ -49,20 +52,9 @@
         "position": [
           224,
           0
-        ],
-        "parameters": {
-          "jsCode": "// curso without its subcategories, all of glosario, and every topic tagged wiki\nreturn ['/c/41/l/latest.json?no_subcategories=true', '/c/15/l/latest.json', '/tag/wiki/l/latest.json'].map(path => ({ json: { path } }));"
-        }
+        ]
       },
       {
-        "id": "c22779c8-f2c5-47e6-ace2-6af681fef32d",
-        "name": "list-topics",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          448,
-          0
-        ],
         "parameters": {
           "url": "=https://comunidad.criptonautas.co{{ $json.path }}",
           "authentication": "predefinedCredentialType",
@@ -70,11 +62,9 @@
           "options": {
             "pagination": {
               "pagination": {
-                "paginationMode": "updateAParameterInEachRequest",
                 "parameters": {
                   "parameters": [
                     {
-                      "type": "qs",
                       "name": "page",
                       "value": "={{ $pageCount }}"
                     }
@@ -89,17 +79,28 @@
             }
           }
         },
-        "credentials": {
-          "discourseApi": {
-            "id": "cbowr6XQ4h8BpO8f",
-            "name": "Discourse account"
-          }
-        },
+        "id": "c22779c8-f2c5-47e6-ace2-6af681fef32d",
+        "name": "list-topics",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          448,
+          0
+        ],
         "retryOnFail": true,
         "maxTries": 5,
-        "waitBetweenTries": 5000
+        "waitBetweenTries": 5000,
+        "credentials": {
+          "discourseApi": {
+            "id": "hdRVRto7l3NuIfLj",
+            "name": "discourse-cover-add"
+          }
+        }
       },
       {
+        "parameters": {
+          "jsCode": "const seen = new Set();\nconst out = [];\nfor (const page of $input.all()) {\n  for (const t of page.json.topic_list?.topics ?? []) {\n    if (seen.has(t.id)) continue;\n    seen.add(t.id);\n    out.push({ json: t });\n  }\n}\nreturn out;"
+        },
         "id": "a5e276d5-5cb5-4b62-a169-546b6516e666",
         "name": "topics-from-lists",
         "type": "n8n-nodes-base.code",
@@ -107,22 +108,10 @@
         "position": [
           672,
           0
-        ],
-        "parameters": {
-          "jsCode": "const seen = new Set();\nconst out = [];\nfor (const page of $input.all()) {\n  for (const t of page.json.topic_list?.topics ?? []) {\n    if (seen.has(t.id)) continue;\n    seen.add(t.id);\n    out.push({ json: t });\n  }\n}\nreturn out;"
-        }
+        ]
       },
       {
-        "id": "664cdc1f-f718-4f1e-8ccc-e589225e86ef",
-        "name": "skip-processed",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1.1,
-        "position": [
-          1120,
-          96
-        ],
         "parameters": {
-          "resource": "row",
           "operation": "rowNotExists",
           "dataTableId": {
             "__rl": true,
@@ -130,7 +119,6 @@
             "value": "OCMfj1Y8PhZ7relE",
             "cachedResultName": "discourse_community_covers"
           },
-          "matchType": "anyCondition",
           "filters": {
             "conditions": [
               {
@@ -139,9 +127,30 @@
               }
             ]
           }
-        }
+        },
+        "id": "664cdc1f-f718-4f1e-8ccc-e589225e86ef",
+        "name": "skip-processed",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1120,
+          96
+        ]
       },
       {
+        "parameters": {
+          "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json?include_raw=true",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "discourseApi",
+          "options": {
+            "batching": {
+              "batch": {
+                "batchSize": 1,
+                "batchInterval": 2000
+              }
+            }
+          }
+        },
         "id": "07192c2d-175c-46e8-afea-7435b6692eae",
         "name": "read-topic",
         "type": "n8n-nodes-base.httpRequest",
@@ -150,38 +159,17 @@
           1344,
           96
         ],
-        "parameters": {
-          "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json?include_raw=true",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "discourseApi",
-          "options": {
-            "batching": {
-              "batch": {
-                "batchInterval": 2000,
-                "batchSize": 1
-              }
-            }
-          }
-        },
-        "credentials": {
-          "discourseApi": {
-            "id": "cbowr6XQ4h8BpO8f",
-            "name": "Discourse account"
-          }
-        },
         "retryOnFail": true,
         "maxTries": 5,
-        "waitBetweenTries": 5000
+        "waitBetweenTries": 5000,
+        "credentials": {
+          "discourseApi": {
+            "id": "hdRVRto7l3NuIfLj",
+            "name": "discourse-cover-add"
+          }
+        }
       },
       {
-        "id": "b240e295-62e6-4b33-a263-4f3b59c39baf",
-        "name": "curso-or-without-image",
-        "type": "n8n-nodes-base.filter",
-        "typeVersion": 2.3,
-        "position": [
-          1568,
-          96
-        ],
         "parameters": {
           "conditions": {
             "combinator": "and",
@@ -199,23 +187,23 @@
             "options": {
               "caseSensitive": true,
               "leftValue": "",
-              "typeValidation": "loose"
+              "typeValidation": "loose",
+              "version": 1
             }
-          }
-        }
+          },
+          "options": {}
+        },
+        "id": "b240e295-62e6-4b33-a263-4f3b59c39baf",
+        "name": "curso-or-without-image",
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.3,
+        "position": [
+          1568,
+          96
+        ]
       },
       {
-        "id": "7ea10c10-c5e4-4c7d-87f8-dff1fa5313ee",
-        "name": "claim-topic",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1.1,
-        "position": [
-          2016,
-          96
-        ],
         "parameters": {
-          "resource": "row",
-          "operation": "insert",
           "dataTableId": {
             "__rl": true,
             "mode": "id",
@@ -258,18 +246,19 @@
                 "defaultMatch": false
               }
             ]
-          }
-        }
+          },
+          "options": {}
+        },
+        "id": "7ea10c10-c5e4-4c7d-87f8-dff1fa5313ee",
+        "name": "claim-topic",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2016,
+          96
+        ]
       },
       {
-        "id": "d271f50e-1991-485c-91c2-07325ab443d6",
-        "name": "generate-cover",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          2240,
-          96
-        ],
         "parameters": {
           "method": "POST",
           "url": "http://criptonautas-featured-cover:8000/cover",
@@ -279,46 +268,47 @@
           "specifyBody": "json",
           "jsonBody": "={{ JSON.stringify({ category: $(\"skip-processed\").item.json.label, title: $(\"skip-processed\").item.json.title, format: \"webp\", style: \"community\" }) }}",
           "options": {
+            "batching": {
+              "batch": {
+                "batchSize": 1,
+                "batchInterval": 700
+              }
+            },
             "response": {
               "response": {
                 "responseFormat": "file",
                 "outputPropertyName": "cover"
               }
-            },
-            "batching": {
-              "batch": {
-                "batchInterval": 700,
-                "batchSize": 1
-              }
             }
           }
         },
+        "id": "d271f50e-1991-485c-91c2-07325ab443d6",
+        "name": "generate-cover",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2240,
+          96
+        ],
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000,
         "credentials": {
           "httpHeaderAuth": {
             "id": "NTR6mUfvwoRHSq0g",
             "name": "criptonautas-featured-ghost-cover-token"
           }
         },
-        "onError": "continueRegularOutput",
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 3000
+        "onError": "continueRegularOutput"
       },
       {
-        "id": "22543407-2874-403e-b368-da50d3fc300e",
-        "name": "cover-generated",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          2464,
-          96
-        ],
         "parameters": {
           "conditions": {
             "options": {
               "caseSensitive": true,
               "leftValue": "",
-              "typeValidation": "loose"
+              "typeValidation": "loose",
+              "version": 1
             },
             "conditions": [
               {
@@ -331,18 +321,19 @@
               }
             ],
             "combinator": "and"
-          }
-        }
+          },
+          "options": {}
+        },
+        "id": "22543407-2874-403e-b368-da50d3fc300e",
+        "name": "cover-generated",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          2464,
+          96
+        ]
       },
       {
-        "id": "1b9ce36a-5aac-44f3-800a-e85ba94d4e9a",
-        "name": "upload-cover",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          2688,
-          0
-        ],
         "parameters": {
           "method": "POST",
           "url": "https://comunidad.criptonautas.co/uploads.json",
@@ -370,31 +361,31 @@
           "options": {
             "batching": {
               "batch": {
-                "batchInterval": 2000,
-                "batchSize": 1
+                "batchSize": 1,
+                "batchInterval": 2000
               }
             }
           }
         },
+        "id": "1b9ce36a-5aac-44f3-800a-e85ba94d4e9a",
+        "name": "upload-cover",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2688,
+          0
+        ],
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000,
         "credentials": {
           "discourseApi": {
             "id": "cbowr6XQ4h8BpO8f",
             "name": "Discourse account"
           }
-        },
-        "retryOnFail": true,
-        "maxTries": 5,
-        "waitBetweenTries": 5000
+        }
       },
       {
-        "id": "80efd8ef-4dea-4aa7-a7cd-7f13e9dbc864",
-        "name": "add-cover-to-first-post",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          2912,
-          0
-        ],
         "parameters": {
           "method": "PUT",
           "url": "=https://comunidad.criptonautas.co/posts/{{ $(\"read-topic\").item.json.post_stream.posts[0].id }}.json",
@@ -406,33 +397,32 @@
           "options": {
             "batching": {
               "batch": {
-                "batchInterval": 2000,
-                "batchSize": 1
+                "batchSize": 1,
+                "batchInterval": 2000
               }
             }
           }
         },
+        "id": "80efd8ef-4dea-4aa7-a7cd-7f13e9dbc864",
+        "name": "add-cover-to-first-post",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2912,
+          0
+        ],
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000,
         "credentials": {
           "discourseApi": {
             "id": "cbowr6XQ4h8BpO8f",
             "name": "Discourse account"
           }
-        },
-        "retryOnFail": true,
-        "maxTries": 5,
-        "waitBetweenTries": 5000
+        }
       },
       {
-        "id": "9704cee5-beb5-489f-97d3-0e4936a279b7",
-        "name": "mark-applied",
-        "type": "n8n-nodes-base.dataTable",
-        "typeVersion": 1.1,
-        "position": [
-          3136,
-          0
-        ],
         "parameters": {
-          "resource": "row",
           "operation": "update",
           "dataTableId": {
             "__rl": true,
@@ -444,7 +434,6 @@
           "filters": {
             "conditions": [
               {
-                "condition": "eq",
                 "keyName": "topic_id",
                 "keyValue": "={{ $(\"skip-processed\").item.json.topic_id }}"
               }
@@ -476,20 +465,20 @@
                 "defaultMatch": false
               }
             ]
-          }
-        }
-      },
-      {
-        "id": "48804875-dbca-4fed-8035-ebff96335b83",
-        "name": "mark-rejected",
+          },
+          "options": {}
+        },
+        "id": "9704cee5-beb5-489f-97d3-0e4936a279b7",
+        "name": "mark-applied",
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          2688,
-          192
-        ],
+          3136,
+          0
+        ]
+      },
+      {
         "parameters": {
-          "resource": "row",
           "operation": "update",
           "dataTableId": {
             "__rl": true,
@@ -501,7 +490,6 @@
           "filters": {
             "conditions": [
               {
-                "condition": "eq",
                 "keyName": "topic_id",
                 "keyValue": "={{ $(\"skip-processed\").item.json.topic_id }}"
               }
@@ -533,10 +521,32 @@
                 "type": "string"
               }
             ]
-          }
-        }
+          },
+          "options": {}
+        },
+        "id": "48804875-dbca-4fed-8035-ebff96335b83",
+        "name": "mark-rejected",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2688,
+          192
+        ]
       },
       {
+        "parameters": {
+          "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "discourseApi",
+          "options": {
+            "batching": {
+              "batch": {
+                "batchSize": 1,
+                "batchInterval": 2000
+              }
+            }
+          }
+        },
         "id": "ff6698c6-bf06-48e3-8b4a-4ae488dee2ad",
         "name": "read-event-topic",
         "type": "n8n-nodes-base.httpRequest",
@@ -545,43 +555,30 @@
           784,
           304
         ],
-        "parameters": {
-          "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "discourseApi",
-          "options": {
-            "batching": {
-              "batch": {
-                "batchInterval": 2000,
-                "batchSize": 1
-              }
-            }
-          }
-        },
-        "credentials": {
-          "discourseApi": {
-            "id": "cbowr6XQ4h8BpO8f",
-            "name": "Discourse account"
-          }
-        },
         "retryOnFail": true,
         "maxTries": 5,
-        "waitBetweenTries": 5000
+        "waitBetweenTries": 5000,
+        "credentials": {
+          "discourseApi": {
+            "id": "hdRVRto7l3NuIfLj",
+            "name": "discourse-cover-add"
+          }
+        }
       },
       {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "redacted",
+          "options": {}
+        },
         "id": "5567947f-59d9-4cd9-9652-d64868e6d423",
         "name": "discourse-topic-event",
         "type": "n8n-nodes-base.webhook",
         "typeVersion": 2.2,
         "position": [
           448,
-          392
-        ],
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "redacted",
-          "options": {}
-        }
+          400
+        ]
       }
     ],
     "connections": {
@@ -806,14 +803,14 @@
         "description": "Every topic in curso (no subcategories), glosario and the wiki tag, deduplicated"
       }
     ],
-    "authors": "D C (via MCP)",
-    "name": "Drop the exposed webhook URL",
-    "description": "Removed nodes: discourse-topic-event\nUpdated nodes: discourse-topic-event\nConnections: 0 added, 1 removed",
-    "autosaved": false,
-    "createdAt": "2026-11-12T00:57:46.669Z",
-    "updatedAt": "2026-11-12T00:57:46.669Z"
+    "authors": "D C",
+    "name": "Version 23198a30",
+    "description": "",
+    "autosaved": true,
+    "createdAt": "2026-11-28T17:38:18.051Z",
+    "updatedAt": "2026-11-28T17:38:23.323Z"
   },
-  "activeVersionId": "5db47b4b-5921-49cc-8385-48ad53169d30",
+  "activeVersionId": "23198a30-47d3-403c-a075-f55beb90951c",
   "connections": {
     "pick-label": {
       "main": [
@@ -1046,6 +1043,9 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => Number.isInteger(i.json.body?.topic?.id)).map(i => ({ json: { topic_id: i.json.body.topic.id } }));"
+      },
       "id": "0790d42a-92ae-418f-aa66-d4ae1ab09938",
       "name": "topic-from-event",
       "type": "n8n-nodes-base.code",
@@ -1053,12 +1053,12 @@
       "position": [
         672,
         192
-      ],
-      "parameters": {
-        "jsCode": "return $input.all().filter(i => Number.isInteger(i.json.body?.topic?.id)).map(i => ({ json: { topic_id: i.json.body.topic.id } }));"
-      }
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "// curso (41) and glosario (15) win over the wiki tag; subcategories of curso are left out\n// curso always gets the cover so its og:image stays uniform, even when the post already has images\nconst out = [];\nfor (const item of $input.all()) {\n  const t = item.json;\n  const tags = (t.tags ?? []).map(tag => typeof tag === 'string' ? tag : tag.name);\n  const label = t.category_id === 41 ? 'Curso' : t.category_id === 15 ? 'Glosario' : tags.includes('wiki') ? 'Wiki' : '';\n  if (t.id && t.title && label && (label === 'Curso' || !t.image_url)) out.push({ json: { topic_id: t.id, title: t.title, label } });\n}\nreturn out;"
+      },
       "id": "c6fff75d-0b5b-4f7c-aec5-c9c4c677315c",
       "name": "pick-label",
       "type": "n8n-nodes-base.code",
@@ -1066,12 +1066,10 @@
       "position": [
         896,
         96
-      ],
-      "parameters": {
-        "jsCode": "// curso (41) and glosario (15) win over the wiki tag; subcategories of curso are left out\n// curso always gets the cover so its og:image stays uniform, even when the post already has images\nconst out = [];\nfor (const item of $input.all()) {\n  const t = item.json;\n  const tags = (t.tags ?? []).map(tag => typeof tag === 'string' ? tag : tag.name);\n  const label = t.category_id === 41 ? 'Curso' : t.category_id === 15 ? 'Glosario' : tags.includes('wiki') ? 'Wiki' : '';\n  if (t.id && t.title && label && (label === 'Curso' || !t.image_url)) out.push({ json: { topic_id: t.id, title: t.title, label } });\n}\nreturn out;"
-      }
+      ]
     },
     {
+      "parameters": {},
       "id": "1e946022-1e5f-40f7-80aa-1c3301198b8e",
       "name": "manual-backfill",
       "type": "n8n-nodes-base.manualTrigger",
@@ -1079,10 +1077,12 @@
       "position": [
         0,
         0
-      ],
-      "parameters": {}
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "// curso without its subcategories, all of glosario, and every topic tagged wiki\nreturn ['/c/41/l/latest.json?no_subcategories=true', '/c/15/l/latest.json', '/tag/wiki/l/latest.json'].map(path => ({ json: { path } }));"
+      },
       "id": "e765736c-7663-4702-a9d3-bd225fc12854",
       "name": "backfill-lists",
       "type": "n8n-nodes-base.code",
@@ -1090,20 +1090,9 @@
       "position": [
         224,
         0
-      ],
-      "parameters": {
-        "jsCode": "// curso without its subcategories, all of glosario, and every topic tagged wiki\nreturn ['/c/41/l/latest.json?no_subcategories=true', '/c/15/l/latest.json', '/tag/wiki/l/latest.json'].map(path => ({ json: { path } }));"
-      }
+      ]
     },
     {
-      "id": "c22779c8-f2c5-47e6-ace2-6af681fef32d",
-      "name": "list-topics",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        448,
-        0
-      ],
       "parameters": {
         "url": "=https://comunidad.criptonautas.co{{ $json.path }}",
         "authentication": "predefinedCredentialType",
@@ -1111,11 +1100,9 @@
         "options": {
           "pagination": {
             "pagination": {
-              "paginationMode": "updateAParameterInEachRequest",
               "parameters": {
                 "parameters": [
                   {
-                    "type": "qs",
                     "name": "page",
                     "value": "={{ $pageCount }}"
                   }
@@ -1130,17 +1117,28 @@
           }
         }
       },
-      "credentials": {
-        "discourseApi": {
-          "id": "cbowr6XQ4h8BpO8f",
-          "name": "Discourse account"
-        }
-      },
+      "id": "c22779c8-f2c5-47e6-ace2-6af681fef32d",
+      "name": "list-topics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 5,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "discourseApi": {
+          "id": "hdRVRto7l3NuIfLj",
+          "name": "discourse-cover-add"
+        }
+      }
     },
     {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst out = [];\nfor (const page of $input.all()) {\n  for (const t of page.json.topic_list?.topics ?? []) {\n    if (seen.has(t.id)) continue;\n    seen.add(t.id);\n    out.push({ json: t });\n  }\n}\nreturn out;"
+      },
       "id": "a5e276d5-5cb5-4b62-a169-546b6516e666",
       "name": "topics-from-lists",
       "type": "n8n-nodes-base.code",
@@ -1148,22 +1146,10 @@
       "position": [
         672,
         0
-      ],
-      "parameters": {
-        "jsCode": "const seen = new Set();\nconst out = [];\nfor (const page of $input.all()) {\n  for (const t of page.json.topic_list?.topics ?? []) {\n    if (seen.has(t.id)) continue;\n    seen.add(t.id);\n    out.push({ json: t });\n  }\n}\nreturn out;"
-      }
+      ]
     },
     {
-      "id": "664cdc1f-f718-4f1e-8ccc-e589225e86ef",
-      "name": "skip-processed",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1120,
-        96
-      ],
       "parameters": {
-        "resource": "row",
         "operation": "rowNotExists",
         "dataTableId": {
           "__rl": true,
@@ -1171,7 +1157,6 @@
           "value": "OCMfj1Y8PhZ7relE",
           "cachedResultName": "discourse_community_covers"
         },
-        "matchType": "anyCondition",
         "filters": {
           "conditions": [
             {
@@ -1180,9 +1165,30 @@
             }
           ]
         }
-      }
+      },
+      "id": "664cdc1f-f718-4f1e-8ccc-e589225e86ef",
+      "name": "skip-processed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        96
+      ]
     },
     {
+      "parameters": {
+        "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json?include_raw=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "discourseApi",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
       "id": "07192c2d-175c-46e8-afea-7435b6692eae",
       "name": "read-topic",
       "type": "n8n-nodes-base.httpRequest",
@@ -1191,38 +1197,17 @@
         1344,
         96
       ],
-      "parameters": {
-        "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json?include_raw=true",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "discourseApi",
-        "options": {
-          "batching": {
-            "batch": {
-              "batchInterval": 2000,
-              "batchSize": 1
-            }
-          }
-        }
-      },
-      "credentials": {
-        "discourseApi": {
-          "id": "cbowr6XQ4h8BpO8f",
-          "name": "Discourse account"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 5,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "discourseApi": {
+          "id": "hdRVRto7l3NuIfLj",
+          "name": "discourse-cover-add"
+        }
+      }
     },
     {
-      "id": "b240e295-62e6-4b33-a263-4f3b59c39baf",
-      "name": "curso-or-without-image",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.3,
-      "position": [
-        1568,
-        96
-      ],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -1240,23 +1225,23 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "loose",
+            "version": 1
           }
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "b240e295-62e6-4b33-a263-4f3b59c39baf",
+      "name": "curso-or-without-image",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        96
+      ]
     },
     {
-      "id": "7ea10c10-c5e4-4c7d-87f8-dff1fa5313ee",
-      "name": "claim-topic",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        2016,
-        96
-      ],
       "parameters": {
-        "resource": "row",
-        "operation": "insert",
         "dataTableId": {
           "__rl": true,
           "mode": "id",
@@ -1299,18 +1284,19 @@
               "defaultMatch": false
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "7ea10c10-c5e4-4c7d-87f8-dff1fa5313ee",
+      "name": "claim-topic",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        96
+      ]
     },
     {
-      "id": "d271f50e-1991-485c-91c2-07325ab443d6",
-      "name": "generate-cover",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2240,
-        96
-      ],
       "parameters": {
         "method": "POST",
         "url": "http://criptonautas-featured-cover:8000/cover",
@@ -1320,46 +1306,47 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ category: $(\"skip-processed\").item.json.label, title: $(\"skip-processed\").item.json.title, format: \"webp\", style: \"community\" }) }}",
         "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 700
+            }
+          },
           "response": {
             "response": {
               "responseFormat": "file",
               "outputPropertyName": "cover"
             }
-          },
-          "batching": {
-            "batch": {
-              "batchInterval": 700,
-              "batchSize": 1
-            }
           }
         }
       },
+      "id": "d271f50e-1991-485c-91c2-07325ab443d6",
+      "name": "generate-cover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        96
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "NTR6mUfvwoRHSq0g",
           "name": "criptonautas-featured-ghost-cover-token"
         }
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000
+      "onError": "continueRegularOutput"
     },
     {
-      "id": "22543407-2874-403e-b368-da50d3fc300e",
-      "name": "cover-generated",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2464,
-        96
-      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "loose",
+            "version": 1
           },
           "conditions": [
             {
@@ -1372,18 +1359,19 @@
             }
           ],
           "combinator": "and"
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "22543407-2874-403e-b368-da50d3fc300e",
+      "name": "cover-generated",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        96
+      ]
     },
     {
-      "id": "1b9ce36a-5aac-44f3-800a-e85ba94d4e9a",
-      "name": "upload-cover",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2688,
-        0
-      ],
       "parameters": {
         "method": "POST",
         "url": "https://comunidad.criptonautas.co/uploads.json",
@@ -1411,31 +1399,31 @@
         "options": {
           "batching": {
             "batch": {
-              "batchInterval": 2000,
-              "batchSize": 1
+              "batchSize": 1,
+              "batchInterval": 2000
             }
           }
         }
       },
+      "id": "1b9ce36a-5aac-44f3-800a-e85ba94d4e9a",
+      "name": "upload-cover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "discourseApi": {
           "id": "cbowr6XQ4h8BpO8f",
           "name": "Discourse account"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000
+      }
     },
     {
-      "id": "80efd8ef-4dea-4aa7-a7cd-7f13e9dbc864",
-      "name": "add-cover-to-first-post",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2912,
-        0
-      ],
       "parameters": {
         "method": "PUT",
         "url": "=https://comunidad.criptonautas.co/posts/{{ $(\"read-topic\").item.json.post_stream.posts[0].id }}.json",
@@ -1447,33 +1435,32 @@
         "options": {
           "batching": {
             "batch": {
-              "batchInterval": 2000,
-              "batchSize": 1
+              "batchSize": 1,
+              "batchInterval": 2000
             }
           }
         }
       },
+      "id": "80efd8ef-4dea-4aa7-a7cd-7f13e9dbc864",
+      "name": "add-cover-to-first-post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "discourseApi": {
           "id": "cbowr6XQ4h8BpO8f",
           "name": "Discourse account"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000
+      }
     },
     {
-      "id": "9704cee5-beb5-489f-97d3-0e4936a279b7",
-      "name": "mark-applied",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        3136,
-        0
-      ],
       "parameters": {
-        "resource": "row",
         "operation": "update",
         "dataTableId": {
           "__rl": true,
@@ -1485,7 +1472,6 @@
         "filters": {
           "conditions": [
             {
-              "condition": "eq",
               "keyName": "topic_id",
               "keyValue": "={{ $(\"skip-processed\").item.json.topic_id }}"
             }
@@ -1517,20 +1503,20 @@
               "defaultMatch": false
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "48804875-dbca-4fed-8035-ebff96335b83",
-      "name": "mark-rejected",
+        },
+        "options": {}
+      },
+      "id": "9704cee5-beb5-489f-97d3-0e4936a279b7",
+      "name": "mark-applied",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2688,
-        192
-      ],
+        3136,
+        0
+      ]
+    },
+    {
       "parameters": {
-        "resource": "row",
         "operation": "update",
         "dataTableId": {
           "__rl": true,
@@ -1542,7 +1528,6 @@
         "filters": {
           "conditions": [
             {
-              "condition": "eq",
               "keyName": "topic_id",
               "keyValue": "={{ $(\"skip-processed\").item.json.topic_id }}"
             }
@@ -1574,10 +1559,32 @@
               "type": "string"
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "48804875-dbca-4fed-8035-ebff96335b83",
+      "name": "mark-rejected",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2688,
+        192
+      ]
     },
     {
+      "parameters": {
+        "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "discourseApi",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
       "id": "ff6698c6-bf06-48e3-8b4a-4ae488dee2ad",
       "name": "read-event-topic",
       "type": "n8n-nodes-base.httpRequest",
@@ -1586,43 +1593,30 @@
         784,
         304
       ],
-      "parameters": {
-        "url": "=https://comunidad.criptonautas.co/t/{{ $json.topic_id }}.json",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "discourseApi",
-        "options": {
-          "batching": {
-            "batch": {
-              "batchInterval": 2000,
-              "batchSize": 1
-            }
-          }
-        }
-      },
-      "credentials": {
-        "discourseApi": {
-          "id": "cbowr6XQ4h8BpO8f",
-          "name": "Discourse account"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 5,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "discourseApi": {
+          "id": "hdRVRto7l3NuIfLj",
+          "name": "discourse-cover-add"
+        }
+      }
     },
     {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "redacted",
+        "options": {}
+      },
       "id": "5567947f-59d9-4cd9-9652-d64868e6d423",
       "name": "discourse-topic-event",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
         448,
-        392
-      ],
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "redacted",
-        "options": {}
-      }
+        400
+      ]
     }
   ],
   "settings": {
@@ -1630,7 +1624,8 @@
     "availableInMCP": true,
     "errorWorkflow": "6YeRd2MBpoIleUlj",
     "saveDataSuccessExecution": "none",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
   },
   "shared": [
     {
@@ -1651,6 +1646,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-11-12T00:57:46.667Z",
-  "versionId": "5db47b4b-5921-49cc-8385-48ad53169d30"
+  "updatedAt": "2026-11-28T17:38:18.048Z",
+  "versionId": "23198a30-47d3-403c-a075-f55beb90951c"
 }
