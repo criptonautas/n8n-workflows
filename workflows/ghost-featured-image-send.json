@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "1d4ea6d0-1230-4936-b2b4-daf2fb43702a",
+    "versionId": "4d9128c6-e329-495f-8ccb-f441e6d351a9",
     "workflowId": "8Ad7YALJ8uw43dGj",
     "nodes": [
       {
@@ -712,6 +712,40 @@
           "path": "redacted",
           "options": {}
         }
+      },
+      {
+        "id": "5771b6a5-9966-4100-9021-24ad9d7a00e3",
+        "name": "image-or-tags-changed",
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.3,
+        "position": [
+          64,
+          -160
+        ],
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "conditions": [
+              {
+                "leftValue": "={{ ['feature_image', 'tags', 'status'].some((k) => k in ($json.body?.post?.previous ?? {})) }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            }
+          },
+          "options": {}
+        },
+        "notes": "Ghost lists only the changed fields in previous; edits from audio, translation or hreflang must not reach the filter."
       }
     ],
     "connections": {
@@ -880,6 +914,17 @@
         "main": [
           [
             {
+              "node": "image-or-tags-changed",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "image-or-tags-changed": {
+        "main": [
+          [
+            {
               "node": "read-webhook-post",
               "type": "main",
               "index": 0
@@ -925,13 +970,13 @@
       }
     ],
     "authors": "D C (via MCP)",
-    "name": "Allowlist feature_image hosts, no redirects",
-    "description": "Security fix F3 (SSRF): only Ghost-hosted (criptonautas.co/content/images/) or Unsplash covers pass the filter, dot-segment and control-character tricks are rejected, and download-original-image no longer follows redirects.",
+    "name": "Only react when image, tags or status change",
+    "description": "Audio cards, translations and hreflang writes edit posts too; Ghost sends only the changed fields in previous, so those edits now stop here.",
     "autosaved": false,
-    "createdAt": "2026-11-22T18:46:09.792Z",
-    "updatedAt": "2026-11-22T18:46:09.792Z"
+    "createdAt": "2026-11-30T16:03:30.855Z",
+    "updatedAt": "2026-11-30T16:03:30.855Z"
   },
-  "activeVersionId": "1d4ea6d0-1230-4936-b2b4-daf2fb43702a",
+  "activeVersionId": "4d9128c6-e329-495f-8ccb-f441e6d351a9",
   "connections": {
     "extract-post-fields": {
       "main": [
@@ -1095,6 +1140,17 @@
       ]
     },
     "ghost-post-changed": {
+      "main": [
+        [
+          {
+            "node": "image-or-tags-changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "image-or-tags-changed": {
       "main": [
         [
           {
@@ -1859,6 +1915,40 @@
         "path": "redacted",
         "options": {}
       }
+    },
+    {
+      "id": "5771b6a5-9966-4100-9021-24ad9d7a00e3",
+      "name": "image-or-tags-changed",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        64,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ['feature_image', 'tags', 'status'].some((k) => k in ($json.body?.post?.previous ?? {})) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "notes": "Ghost lists only the changed fields in previous; edits from audio, translation or hreflang must not reach the filter."
     }
   ],
   "settings": {
@@ -1889,6 +1979,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-11-22T18:46:09.782Z",
-  "versionId": "1d4ea6d0-1230-4936-b2b4-daf2fb43702a"
+  "updatedAt": "2026-11-30T16:03:30.852Z",
+  "versionId": "4d9128c6-e329-495f-8ccb-f441e6d351a9"
 }
