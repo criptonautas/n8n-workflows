@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "da643e11-e06f-4766-99ac-e73b8e3d655e",
+    "versionId": "73964a82-d382-4f77-8757-745ae7937bec",
     "workflowId": "F6VXxRCdbTYba3ME",
     "nodes": [
       {
@@ -950,7 +950,10 @@
         "position": [
           2656,
           -960
-        ]
+        ],
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000
       },
       {
         "parameters": {
@@ -1610,13 +1613,13 @@
       }
     ],
     "authors": "D C (via MCP)",
-    "name": "Skip TTS for non-public posts",
-    "description": "Security fix F1: Plan Audio now returns no items unless post.visibility is 'public', so members-only, paid and tier posts are never narrated, uploaded to the public CDN, or given an audio card above the paywall.",
+    "name": "Retry cached chunk downloads",
+    "description": "Updated nodes: download-cached-chunks",
     "autosaved": false,
-    "createdAt": "2026-11-22T00:49:37.776Z",
-    "updatedAt": "2026-11-22T00:49:37.776Z"
+    "createdAt": "2026-12-07T00:23:29.397Z",
+    "updatedAt": "2026-12-07T00:23:29.397Z"
   },
-  "activeVersionId": "da643e11-e06f-4766-99ac-e73b8e3d655e",
+  "activeVersionId": "73964a82-d382-4f77-8757-745ae7937bec",
   "connections": {
     "Manual Test": {
       "main": [
@@ -3121,7 +3124,10 @@
       "position": [
         2656,
         -960
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -3263,6 +3269,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-11-22T00:49:37.773Z",
-  "versionId": "da643e11-e06f-4766-99ac-e73b8e3d655e"
+  "updatedAt": "2026-12-07T00:23:29.390Z",
+  "versionId": "73964a82-d382-4f77-8757-745ae7937bec"
 }
