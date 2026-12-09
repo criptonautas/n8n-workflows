@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "b61f61e3-c423-494d-9f30-e3903458d39b",
+    "versionId": "3c173fe9-0594-4b9d-83b2-baf899fd2d92",
     "workflowId": "6YeRd2MBpoIleUlj",
     "nodes": [
       {
@@ -18,19 +18,19 @@
       {
         "parameters": {
           "topic": "n8n",
-          "title": "={{ $json.workflow.name }} falló",
+          "title": "={{ $('Error Trigger').first().json.workflow.name }} falló",
           "tags": {},
           "additionalOptions": {
-            "click": "={{ $json.execution?.url ?? '' }}"
+            "click": "={{ $('Error Trigger').first().json.execution?.url ?? '' }}"
           },
           "priority": 4,
-          "message": "=Nodo: {{ $json.execution?.lastNodeExecuted ?? 'trigger' }}\n{{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'sin mensaje' }}\n{{ ($json.execution?.error?.description ?? '').replace(/<[^>]+>/g, ' ').slice(0, 200) }}"
+          "message": "=Nodo: {{ $('Error Trigger').first().json.execution?.lastNodeExecuted ?? 'trigger' }}\n{{ $('Error Trigger').first().json.execution?.error?.message ?? $('Error Trigger').first().json.trigger?.error?.message ?? 'sin mensaje' }}\n{{ ($('Error Trigger').first().json.execution?.error?.description ?? '').replace(/<[^>]+>/g, ' ').slice(0, 200) }}"
         },
         "type": "@jyln/n8n-nodes-ntfy.ntfy",
         "typeVersion": 1,
         "position": [
-          688,
-          464
+          1136,
+          448
         ],
         "id": "6ccf0a95-aaef-4cc6-907a-bce13ac64069",
         "name": "NTFY",
@@ -40,10 +40,154 @@
             "name": "NTFY account"
           }
         }
+      },
+      {
+        "id": "09957742-7299-4996-bc2d-e41aa9e24916",
+        "name": "get-last-alert",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          688,
+          464
+        ],
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "cachedResultName": "error_alerts_throttle",
+            "mode": "id",
+            "value": "JF1nqsQiZ9xSqx5b"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "condition": "eq",
+                "keyName": "workflow_id",
+                "keyValue": "={{ $('Error Trigger').first().json.workflow.id }}"
+              }
+            ]
+          },
+          "limit": 1,
+          "matchType": "allConditions",
+          "operation": "get",
+          "resource": "row",
+          "returnAll": false
+        },
+        "alwaysOutputData": true
+      },
+      {
+        "id": "e68f985a-c9e4-404b-90dd-d1dc23a33e7f",
+        "name": "older-than-1h",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          912,
+          464
+        ],
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "conditions": [
+              {
+                "leftValue": "={{ !$json.last_sent || new Date($json.last_sent).getTime() < Date.now() - 3600000 }}",
+                "operator": {
+                  "operation": "true",
+                  "singleValue": true,
+                  "type": "boolean"
+                },
+                "rightValue": ""
+              }
+            ],
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict"
+            }
+          }
+        }
+      },
+      {
+        "id": "ea71fb33-398e-403f-b1a2-fe552a437b4c",
+        "name": "save-last-alert",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1360,
+          448
+        ],
+        "parameters": {
+          "columns": {
+            "mappingMode": "defineBelow",
+            "matchingColumns": [],
+            "schema": [
+              {
+                "canBeUsedToMatch": true,
+                "defaultMatch": false,
+                "display": true,
+                "displayName": "workflow_id",
+                "id": "workflow_id",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "canBeUsedToMatch": true,
+                "defaultMatch": false,
+                "display": true,
+                "displayName": "last_sent",
+                "id": "last_sent",
+                "required": false,
+                "type": "dateTime"
+              }
+            ],
+            "value": {
+              "last_sent": "={{ $now.toISO() }}",
+              "workflow_id": "={{ $('Error Trigger').first().json.workflow.id }}"
+            }
+          },
+          "dataTableId": {
+            "__rl": true,
+            "cachedResultName": "error_alerts_throttle",
+            "mode": "id",
+            "value": "JF1nqsQiZ9xSqx5b"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "condition": "eq",
+                "keyName": "workflow_id",
+                "keyValue": "={{ $('Error Trigger').first().json.workflow.id }}"
+              }
+            ]
+          },
+          "matchType": "allConditions",
+          "operation": "upsert",
+          "resource": "row"
+        }
       }
     ],
     "connections": {
       "Error Trigger": {
+        "main": [
+          [
+            {
+              "node": "get-last-alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "get-last-alert": {
+        "main": [
+          [
+            {
+              "node": "older-than-1h",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "older-than-1h": {
         "main": [
           [
             {
@@ -53,23 +197,67 @@
             }
           ]
         ]
+      },
+      "NTFY": {
+        "main": [
+          [
+            {
+              "node": "save-last-alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "nodeGroups": [],
     "authors": "D C (via MCP)",
-    "name": "Alert with workflow, node, error and link",
-    "description": "Updated nodes: NTFY",
+    "name": "Throttle ntfy alerts to one per workflow per hour",
+    "description": "Error Trigger -> get last-sent row -> if older than 1h (or none) -> NTFY -> upsert last_sent. Native nodes only, no Code node, so it still works when the task runner is down.",
     "autosaved": false,
-    "createdAt": "2026-11-04T14:07:16.111Z",
-    "updatedAt": "2026-11-04T14:07:16.111Z"
+    "createdAt": "2026-12-08T20:42:37.916Z",
+    "updatedAt": "2026-12-08T20:42:37.916Z"
   },
-  "activeVersionId": "b61f61e3-c423-494d-9f30-e3903458d39b",
+  "activeVersionId": "3c173fe9-0594-4b9d-83b2-baf899fd2d92",
   "connections": {
     "Error Trigger": {
       "main": [
         [
           {
+            "node": "get-last-alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-last-alert": {
+      "main": [
+        [
+          {
+            "node": "older-than-1h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "older-than-1h": {
+      "main": [
+        [
+          {
             "node": "NTFY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NTFY": {
+      "main": [
+        [
+          {
+            "node": "save-last-alert",
             "type": "main",
             "index": 0
           }
@@ -102,19 +290,19 @@
     {
       "parameters": {
         "topic": "n8n",
-        "title": "={{ $json.workflow.name }} falló",
+        "title": "={{ $('Error Trigger').first().json.workflow.name }} falló",
         "tags": {},
         "additionalOptions": {
-          "click": "={{ $json.execution?.url ?? '' }}"
+          "click": "={{ $('Error Trigger').first().json.execution?.url ?? '' }}"
         },
         "priority": 4,
-        "message": "=Nodo: {{ $json.execution?.lastNodeExecuted ?? 'trigger' }}\n{{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'sin mensaje' }}\n{{ ($json.execution?.error?.description ?? '').replace(/<[^>]+>/g, ' ').slice(0, 200) }}"
+        "message": "=Nodo: {{ $('Error Trigger').first().json.execution?.lastNodeExecuted ?? 'trigger' }}\n{{ $('Error Trigger').first().json.execution?.error?.message ?? $('Error Trigger').first().json.trigger?.error?.message ?? 'sin mensaje' }}\n{{ ($('Error Trigger').first().json.execution?.error?.description ?? '').replace(/<[^>]+>/g, ' ').slice(0, 200) }}"
       },
       "type": "@jyln/n8n-nodes-ntfy.ntfy",
       "typeVersion": 1,
       "position": [
-        688,
-        464
+        1136,
+        448
       ],
       "id": "6ccf0a95-aaef-4cc6-907a-bce13ac64069",
       "name": "NTFY",
@@ -123,6 +311,128 @@
           "id": "DduMCK1YSnRz28CE",
           "name": "NTFY account"
         }
+      }
+    },
+    {
+      "id": "09957742-7299-4996-bc2d-e41aa9e24916",
+      "name": "get-last-alert",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        464
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "cachedResultName": "error_alerts_throttle",
+          "mode": "id",
+          "value": "JF1nqsQiZ9xSqx5b"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "workflow_id",
+              "keyValue": "={{ $('Error Trigger').first().json.workflow.id }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "matchType": "allConditions",
+        "operation": "get",
+        "resource": "row",
+        "returnAll": false
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e68f985a-c9e4-404b-90dd-d1dc23a33e7f",
+      "name": "older-than-1h",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        464
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ !$json.last_sent || new Date($json.last_sent).getTime() < Date.now() - 3600000 }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "id": "ea71fb33-398e-403f-b1a2-fe552a437b4c",
+      "name": "save-last-alert",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        448
+      ],
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "workflow_id",
+              "id": "workflow_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "last_sent",
+              "id": "last_sent",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "last_sent": "={{ $now.toISO() }}",
+            "workflow_id": "={{ $('Error Trigger').first().json.workflow.id }}"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "cachedResultName": "error_alerts_throttle",
+          "mode": "id",
+          "value": "JF1nqsQiZ9xSqx5b"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "workflow_id",
+              "keyValue": "={{ $('Error Trigger').first().json.workflow.id }}"
+            }
+          ]
+        },
+        "matchType": "allConditions",
+        "operation": "upsert",
+        "resource": "row"
       }
     }
   ],
@@ -152,6 +462,6 @@
     }
   ],
   "triggerCount": 0,
-  "updatedAt": "2026-11-12T02:32:32.955Z",
-  "versionId": "b61f61e3-c423-494d-9f30-e3903458d39b"
+  "updatedAt": "2026-12-08T20:42:37.911Z",
+  "versionId": "3c173fe9-0594-4b9d-83b2-baf899fd2d92"
 }
