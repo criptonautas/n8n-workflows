@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "04fab0a0-f514-411d-8080-494195154795",
+    "versionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d",
     "workflowId": "QWD0iDNb052cq2Ng",
     "nodes": [
       {
@@ -26,7 +26,7 @@
       },
       {
         "parameters": {
-          "jsCode": "// Flip ADD_ONLY to false once the seed run looks right: then removals apply too.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = true;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
+          "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
         },
         "id": "1da12e16-e778-402a-8e5c-5fe5ac84ca05",
         "name": "Discourse tier list",
@@ -65,8 +65,8 @@
         ],
         "credentials": {
           "discourseApi": {
-            "id": "cbowr6XQ4h8BpO8f",
-            "name": "Discourse account"
+            "id": "qjwRL1XgXfPVWjDx",
+            "name": "discourse-authentik-sync"
           }
         }
       },
@@ -326,6 +326,9 @@
         "onError": "continueRegularOutput"
       },
       {
+        "parameters": {
+          "jsCode": "// Writes use continueRegularOutput so one bad user cannot abort the batch.\n// Without this check a half-applied sync reports success. The sync is idempotent:\n// a re-run retries only what did not land.\nconst items = $input.all();\nconst failed = items.filter(i => i.json && i.json.error);\nif (failed.length) {\n  const first = failed[0].json.error;\n  const detail = typeof first === 'string' ? first : (first.message || JSON.stringify(first));\n  throw new Error(failed.length + ' of ' + items.length + ' membership writes failed. First: ' + String(detail).slice(0, 300));\n}\nreturn [{ json: { writesApplied: items.length } }];"
+        },
         "id": "008938b7-b903-4866-bbf7-c180577aa701",
         "name": "Fail on write errors",
         "type": "n8n-nodes-base.code",
@@ -333,11 +336,7 @@
         "position": [
           1744,
           224
-        ],
-        "parameters": {
-          "jsCode": "// Writes use continueRegularOutput so one bad user cannot abort the batch.\n// Without this check a half-applied sync reports success. The sync is idempotent:\n// a re-run retries only what did not land.\nconst items = $input.all();\nconst failed = items.filter(i => i.json && i.json.error);\nif (failed.length) {\n  const first = failed[0].json.error;\n  const detail = typeof first === 'string' ? first : (first.message || JSON.stringify(first));\n  throw new Error(failed.length + ' of ' + items.length + ' membership writes failed. First: ' + String(detail).slice(0, 300));\n}\nreturn [{ json: { writesApplied: items.length } }];",
-          "mode": "runOnceForAllItems"
-        }
+        ]
       }
     ],
     "connections": {
@@ -484,13 +483,13 @@
       }
     ],
     "authors": "D C (via MCP)",
-    "name": "Serialize writes, fail run on write errors",
-    "description": "Postgres hit 'too many clients already' with concurrent add_user calls. Writes are now serialized and a new 'Fail on write errors' node throws if any write item carries an error, so a half-applied sync can no longer look clean.",
+    "name": "ADD_ONLY = false: removals now sync",
+    "description": "Members removed from a Discourse group are now also removed from the matching discourse-* group in authentik. Set ADD_ONLY back to true to return to add-only.",
     "autosaved": false,
-    "createdAt": "2026-11-05T15:56:02.468Z",
-    "updatedAt": "2026-11-05T16:17:02.602Z"
+    "createdAt": "2026-12-21T22:41:00.189Z",
+    "updatedAt": "2026-12-21T22:41:00.189Z"
   },
-  "activeVersionId": "04fab0a0-f514-411d-8080-494195154795",
+  "activeVersionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d",
   "connections": {
     "Nightly reconcile": {
       "main": [
@@ -665,7 +664,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Flip ADD_ONLY to false once the seed run looks right: then removals apply too.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = true;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
+        "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
       },
       "id": "1da12e16-e778-402a-8e5c-5fe5ac84ca05",
       "name": "Discourse tier list",
@@ -1014,6 +1013,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-11-28T17:29:57.748Z",
-  "versionId": "f6f93e7b-a78c-4fa8-81a4-e0ca0468d468"
+  "updatedAt": "2026-12-21T22:41:00.187Z",
+  "versionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d"
 }
