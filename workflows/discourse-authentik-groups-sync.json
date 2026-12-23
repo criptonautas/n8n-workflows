@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d",
+    "versionId": "d7484283-3fd1-410f-bfbf-78f12fbaeb6c",
     "workflowId": "QWD0iDNb052cq2Ng",
     "nodes": [
       {
@@ -26,7 +26,7 @@
       },
       {
         "parameters": {
-          "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
+          "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// Every group listed here must also be in the Discourse API key's name param.\n// admins and team stay hand-managed in authentik; do not add them here.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders', 'agoristas'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
         },
         "id": "1da12e16-e778-402a-8e5c-5fe5ac84ca05",
         "name": "Discourse tier list",
@@ -483,13 +483,13 @@
       }
     ],
     "authors": "D C (via MCP)",
-    "name": "ADD_ONLY = false: removals now sync",
-    "description": "Members removed from a Discourse group are now also removed from the matching discourse-* group in authentik. Set ADD_ONLY back to true to return to add-only.",
+    "name": "Sync agoristas",
+    "description": "Adds the Discourse agoristas group, synced to discourse-agoristas. The admins group is deliberately not synced.",
     "autosaved": false,
-    "createdAt": "2026-12-21T22:41:00.189Z",
-    "updatedAt": "2026-12-21T22:41:00.189Z"
+    "createdAt": "2026-12-22T20:21:58.922Z",
+    "updatedAt": "2026-12-22T20:21:58.922Z"
   },
-  "activeVersionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d",
+  "activeVersionId": "d7484283-3fd1-410f-bfbf-78f12fbaeb6c",
   "connections": {
     "Nightly reconcile": {
       "main": [
@@ -664,7 +664,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// agoristas and team stay hand-managed in authentik for now; add them back here AND to\n// the Discourse API key's name param when you want them synced.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
+        "jsCode": "// ADD_ONLY = false: members missing from the Discourse group are removed from the authentik group.\n// Set it to true to go back to add-only.\n// Every group listed here must also be in the Discourse API key's name param.\n// admins and team stay hand-managed in authentik; do not add them here.\nconst ADD_ONLY = false;\nconst tiers = ['nuevos', 'anons', 'nautas', 'traders', 'agoristas'];\nreturn tiers.map(t => ({ json: { discourseGroup: t, authentikGroup: 'discourse-' + t, addOnly: ADD_ONLY } }));"
       },
       "id": "1da12e16-e778-402a-8e5c-5fe5ac84ca05",
       "name": "Discourse tier list",
@@ -1013,6 +1013,6 @@
     }
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-12-21T22:41:00.187Z",
-  "versionId": "fec21381-f39d-4df8-b35f-a3293dfcf37d"
+  "updatedAt": "2026-12-22T20:21:58.921Z",
+  "versionId": "d7484283-3fd1-410f-bfbf-78f12fbaeb6c"
 }
