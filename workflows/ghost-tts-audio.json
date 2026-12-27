@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "73964a82-d382-4f77-8757-745ae7937bec",
+    "versionId": "f44b6fab-9988-44f0-8c07-c1d8e44d79dd",
     "workflowId": "F6VXxRCdbTYba3ME",
     "nodes": [
       {
@@ -193,43 +193,43 @@
               {
                 "id": "qwen-model",
                 "name": "qwenModel",
-                "value": "qwen-audio-3.1-tts-flash",
+                "value": "qwen-audio-3.1-tts-plus",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-0",
                 "name": "qwenVoiceEnTransatlantic",
-                "value": "qwen-audio-3.1-tts-flash-archtsp-0eec67bb1e2c4210ba9ab95458c997bf",
+                "value": "qwen-audio-3.1-tts-plus-archts-766fe8d628c1418580287ef4c0a2c74e",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-1",
                 "name": "qwenVoiceEnCanadian",
-                "value": "qwen-audio-3.1-tts-flash-archcap-862b560b29fd4ad0be9c9ae10be01bd1",
+                "value": "qwen-audio-3.1-tts-plus-archca-1cdfce77bbc247caa3ed7468096eabb0",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-2",
                 "name": "qwenVoiceEnPnw",
-                "value": "qwen-audio-3.1-tts-flash-archpnwp-7420792d6fe745308144c7e42c09239d",
+                "value": "qwen-audio-3.1-tts-plus-archpnw-0e1f43a11bed42fda88aab23f35338ed",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-3",
                 "name": "qwenVoiceEsMx",
-                "value": "qwen-audio-3.1-tts-flash-operamxp-f45c1b8ef6dd4045920b0c8623c1ab93",
+                "value": "qwen-audio-3.1-tts-plus-operamx-1168d5f4526e48db956f27fcadeb6b26",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-4",
                 "name": "qwenVoiceEsCo",
-                "value": "qwen-audio-3.1-tts-flash-operacop-4064e30259ee4722a0358b7192392b80",
+                "value": "qwen-audio-3.1-tts-plus-operaco-4074663400c14ddf8b9d862d4eec431a",
                 "type": "string"
               },
               {
                 "id": "qwen-voice-5",
                 "name": "qwenVoiceEsAr",
-                "value": "qwen-audio-3.1-tts-flash-operaarp-18f22ba93ae348d48c92d8603ac335fb",
+                "value": "qwen-audio-3.1-tts-plus-operaar-b883ef69fdff4399a27e1b91c2263363",
                 "type": "string"
               }
             ]
@@ -1613,13 +1613,13 @@
       }
     ],
     "authors": "D C (via MCP)",
-    "name": "Retry cached chunk downloads",
-    "description": "Updated nodes: download-cached-chunks",
+    "name": "Switch Qwen TTS to 3.1 Plus",
+    "description": "Updated nodes: Settings",
     "autosaved": false,
-    "createdAt": "2026-12-07T00:23:29.397Z",
-    "updatedAt": "2026-12-07T00:23:29.397Z"
+    "createdAt": "2026-12-26T05:04:12.460Z",
+    "updatedAt": "2026-12-26T05:04:12.460Z"
   },
-  "activeVersionId": "73964a82-d382-4f77-8757-745ae7937bec",
+  "activeVersionId": "f44b6fab-9988-44f0-8c07-c1d8e44d79dd",
   "connections": {
     "Manual Test": {
       "main": [
